@@ -1,0 +1,40 @@
+- name: Ensure monitoring directory exists
+  file:
+    path: /opt/monitoring
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Upload monitoring script
+  copy:
+    src: check_system.sh
+    dest: /opt/monitoring/check_system.sh
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: 上传巡检脚本
+  copy:
+    src: ../../../scripts/check_system.sh
+    dest: /opt/monitoring/check_system.sh
+    mode: '0755'
+
+- name: 上传 logrotate 配置
+  copy:
+    src: ../../../scripts/app-logrotate
+    dest: /etc/logrotate.d/myapp
+    mode: '0644'
+
+- name: 添加巡检定时任务（每5分钟）
+  cron:
+    name: "system monitoring"
+    minute: "*/5"
+    job: "/opt/monitoring/check_system.sh"
+
+- name: 添加日志清理定时任务（每天凌晨0点）
+  cron:
+    name: "logrotate"
+    minute: "0"
+    hour: "0"
+    job: "/usr/sbin/logrotate /etc/logrotate.d/myapp"

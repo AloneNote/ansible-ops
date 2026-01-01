@@ -1,0 +1,8 @@
+#它定义了在任务中被 notify 触发后要执行的操作
+- name: reload sysctl
+  command: sysctl -p #重新加载 /etc/sysctl.conf 中的内核参数
+
+- name: restart iptables
+  shell: iptables-restore < /etc/iptables/rules.v4 #iptables-restore 从标准输入读取规则，所以要用 < 重定向文件内容。
+  args:
+    warn: false #禁止 Ansible 在执行该命令时发出“潜在危险命令”的警告

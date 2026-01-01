@@ -1,0 +1,34 @@
+#指定当前规则属于filter 表。filter表是iptables的默认表，用于过滤数据包(允许或拒绝)
+*filter  # 相当于“进入 filter 表”
+
+# 入站规则,默认拒绝所有入站流量，只允许明确放行的.作用：设置 INPUT 链的默认策略为 DROP。
+# INPUT 链：处理目标地址是本机的数据包。
+# DROP：丢弃数据包（不响应）。
+# [0:0]：计数器，表示该链被匹配的包数和字节数（初始为 0）
+:INPUT DROP [0:0] # 默认拒绝所有入站流量。
+
+# FORWARD链:处理经过本机转发的数据包(如路由器、网关),在普通服务器上通常不需要转发，所以设为DROP是安全的
+:FORWARD DROP [0:0] # 拒绝转发流量（普通服务器不需要)
+
+# 出站规则,OUTPUT 链处理从本机发出的数据包,例如本机发起的连接（如 curl、ping、apt update）应该被允许
+:OUTPUT ACCEPT [0:0] #允许所有出站流量（本机发起的请求
+
+# 允许本地回环接口,lo是localhost，否则本机服务间通信失败（如 MySQL + PHP）
+-A INPUT -i lo -j ACCEPT
+
+# 允许已建立或相关的连接返回流量,例如你从本机 ping 外部网站，对方回复的数据包会被允许
+-A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+# 允许来自于Ansible控制机(192.168.1.110)的ssh(22)连接和访问监控端口9000
+-A INPUT -p tcp -s 192.168.1.110 --dport 22 -j ACCEPT 
+-A INPUT -p tcp -s 192.168.1.110 --dport 9100 -j ACCEPT
+
+# 允许目标主机之间通信（可选，根据实际需求）
+# 例如：允许 web01 (192.168.1.106) 访问 db01 (192.168.1.108) 的 MySQL (3306)
+# -A INPUT -p tcp -s 192.168.1.106 --dport 3306 -j ACCEPT
+
+# 允许所有内网主机互相访问（不推荐生产环境）
+-A INPUT -p tcp -s 192.168.1.0/24 -j ACCEPT
+
+# 提交所有规则，使它们生效
+COMMIT

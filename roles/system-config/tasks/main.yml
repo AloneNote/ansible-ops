@@ -1,0 +1,29 @@
+#任务1:在目标主机上完成部署系统配置sysctl.conf，用模板生成/etc/sysctl.conf 文件更时自动重载内核参数。
+#任务2:安装并配置 iptables（注意：Debian 默认使用 nftables，但可兼容 iptables）
+#任务3:分发 SSH 公钥
+
+- name: 部署 sysctl 配置 #用于在执行时显示给用户看，说明这个任务是“部署内核参数配置”
+  template:   #用于渲染 Jinja2 模板并复制到目标主机
+    src: sysctl.conf.j2
+    dest: /etc/sysctl.conf # 目标路径，在目标主机上的配置文件位置
+  notify: reload sysctl #看到notify就需要配置handler处理文件
+
+- name: 安装 iptables 服务（Debian 使用 netfilter-persistent）
+  apt:
+    name: iptables-persistent #要安装的防火墙软件包名
+    state: present # 确保该包已安装（如果未安装则安装，已安装则跳过）
+    update_cache: yes # 强制更新本地 APT 包索引缓存（相当于手动执行 apt update
+
+- name: 部署 iptables 规则
+  template:
+    src: iptables.rules.j2
+    dest: /etc/iptables/rules.v4
+  notify: restart iptables #当规则文件变更时，通知Handler重启iptables服务
+
+- name: 分发 SSH 公钥
+  authorized_key: #authorized_key 模块，专门用于管理 ~/.ssh/authorized_keys 文件
+    user: root # 目标用户，即公钥要写入目标机的哪个用户的authorized_keys文件
+    state: present #确保公钥存在（如果不存在则添加，已存在则不变）
+    key: "{{ lookup('file', 'files/id_rsa.pub') }}" 
+#lookup('file', ...) 是 Ansible 的查找插件，用于读取本地文件内容
+#'files/id_rsa.pub' 表示从角色的 files/ 目录下读取文件（如 roles/xxx/files/id_rsa.pub）

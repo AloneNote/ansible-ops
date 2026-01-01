@@ -1,0 +1,20 @@
+- name: 标准化部署
+  hosts: all
+  roles:
+    - system-config
+    - monitoring
+
+- name: 部署 Web 服务
+  hosts: webservers
+  roles:
+    - nginx
+
+- name: 部署数据库
+  hosts: dbservers
+  roles:
+    - mysql
+
+- name: 部署 Docker
+  hosts: docker_nodes
+  roles:
+    - docker

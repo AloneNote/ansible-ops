@@ -1,0 +1,43 @@
+- name: Install iptables
+  apt:
+    name: iptables
+    state: present
+
+- name: Ensure /etc/iptables directory exists
+  file:
+    path: /etc/iptables
+    state: directory
+    mode: '0755'
+    owner: root
+    group: root
+
+- name: Deploy iptables rules
+  template:
+    src: iptables.rules.j2
+    dest: /etc/iptables/rules.v4
+    owner: root
+    group: root
+    mode: '0644'
+  notify: reload iptables
+
+- name: Configure iptables-persistent debconf settings (IPv4)
+  ansible.builtin.debconf:
+    name: iptables-persistent
+    question: iptables-persistent/autosave_v4
+    vtype: boolean
+    value: true
+
+- name: Configure iptables-persistent debconf settings (IPv6)
+  ansible.builtin.debconf:
+    name: iptables-persistent
+    question: iptables-persistent/autosave_v6
+    vtype: boolean
+    value: false
+
+- name: Install iptables-persistent
+  apt:
+    name: iptables-persistent
+    state: present
+
+- name: Reload iptables rules
+  shell: iptables-restore < /etc/iptables/rules.v4

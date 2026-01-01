@@ -1,0 +1,27 @@
+#  Ansible Playbook 的任务列表（Tasks），用于实现 Nginx 的标准化部署
+
+# 任务1: 更新 APT 缓存,确保后续安装的软件包是最新的。
+- name: Update apt cache
+  apt:
+    update_cache: yes # 强制更新本地 APT 包索引缓存（相当于手动执行 apt update）。如果不加这个，可能安装的是旧版本或找不到包。
+    cache_valid_time: 3600 # 设置缓存有效期为 3600 秒（1 小时）
+
+# 任务2:在目标主机上安装 Nginx 服务。
+- name: Install Nginx
+  apt:
+    name: nginx
+    state: present #确保该包已安装（如果未安装则安装，已安装则跳过）
+
+# 任务3:部署 Nginx 配置文件,用模板生成配置文件，并在配置变更时自动重启 Nginx
+- name: Deploy Nginx config
+  template: #使用 template 模块，用于渲染 Jinja2 模板并复制到目标主机
+    src: nginx.conf.j2 #模板源文件路径（通常位于 roles/nginx/templates/ 目录下）
+    dest: /etc/nginx/nginx.conf #目标路径，在目标主机上的配置文件位置
+  notify: restart nginx #当此任务导致文件发生变化时，触发一个 Handler（处理程序）名为 restart nginx
+
+# 任务4:启动 Nginx 服务，使用 systemd 模块并设置自开启
+- name: Start Nginx
+  systemd:
+    name: nginx
+    state: started
+    enabled: yes

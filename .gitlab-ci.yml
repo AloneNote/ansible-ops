@@ -1,0 +1,21 @@
+stages:
+  - deploy
+
+deploy-production:
+  stage: deploy
+  image: python:3.9-slim
+  before_script:
+    - apt-get update && apt-get install -y ansible openssh-client
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-keyscan -H 192.168.1.106 >> ~/.ssh/known_hosts
+    - ssh-keyscan -H 192.168.1.107 >> ~/.ssh/known_hosts
+    - ssh-keyscan -H 192.168.1.108 >> ~/.ssh/known_hosts
+
+  script:
+    - cd ansible-ops
+    - ansible-playbook -i inventory/production/hosts.ini deploy.yml
+
+  only:
+    - main

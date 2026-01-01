@@ -1,0 +1,13 @@
+worker_processes auto;
+events {
+    worker_connections {{ worker_connections }};
+}
+http {
+    server {
+        listen 80;
+        location / {
+            root /var/www/html;
+            index index.html;
+        }
+    }
+}
